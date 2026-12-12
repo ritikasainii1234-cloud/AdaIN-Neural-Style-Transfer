@@ -1,7 +1,7 @@
 # 🎨 STYLEFORGE AI
 ### Arbitrary Neural Style Transfer Using Adaptive Instance Normalization (AdaIN)
 
-**Transform ordinary photographs into artistic creations using Deep Learning.**
+**Transform ordinary photographs into artistic creations using deep learning.**
 
 🚀 **[Live Demo — Try StyleForge AI](https://adain-neural-style-transfer-7dxl.onrender.com/)**
 
@@ -11,26 +11,26 @@
 
 ## 📌 Project Overview
 
-**StyleForge AI** is a deep learning-powered web application that performs **Arbitrary Neural Style Transfer** using **Adaptive Instance Normalization (AdaIN)**.
+**StyleForge AI** is a web application that performs **arbitrary neural style transfer** using **Adaptive Instance Normalization (AdaIN)**. It combines the structure of a content image with the artistic style of any reference image.
 
-The application combines the structural content of one image with the artistic characteristics of another image to generate a stylized output.
+Unlike the original optimization-based style transfer, which iterates for every output image, AdaIN stylizes an image in a **single forward pass** and works with **any style image**, without training a separate model per style.
 
-Unlike traditional neural style transfer methods that require iterative optimization for each image, AdaIN transforms deep feature representations using an encoder-decoder architecture.
-
-The project integrates **PyTorch for deep learning**, **Flask for the web application**, and **Render for cloud deployment**.
+The project combines **PyTorch** (model), **Flask** (web app) and **Render** (cloud deployment).
 
 ---
 
 ## ✨ Key Features
 
-- 🎨 **Arbitrary Style Transfer:** Apply artistic styles from reference images.
-- 🧠 **VGG Feature Extraction:** Extract deep representations of content and style images.
-- ⚡ **Adaptive Instance Normalization:** Transfer style using feature statistics.
-- 🖼️ **Custom Image Uploads:** Upload content and style images directly.
-- 🔄 **Trained Decoder:** Reconstruct stylized outputs.
-- 💻 **Interactive Web Interface:** Flask-based application.
-- 🚀 **GPU Training:** Model trained using Kaggle's NVIDIA Tesla T4 GPU.
-- ☁️ **Cloud Deployment:** Publicly accessible through Render.
+- 🎨 **Arbitrary style transfer:** use any style image, no retraining needed.
+- 🧠 **VGG feature extraction:** frozen pretrained VGG encoder (up to `relu4_1`).
+- ⚡ **AdaIN:** transfers style by matching channel-wise mean and standard deviation.
+- 🎚️ **Style-strength slider (alpha, 0 to 1):** blends stylized and original content features.
+- 🖼️ **Custom uploads:** JPG, JPEG or PNG, up to 20 MB each.
+- 🔄 **Trained decoder:** reconstructs the stylized image from the transformed features.
+- 📥 **Download result:** save the generated image from the browser.
+- 🖼️ **Example gallery and FAQ** built into the page.
+- 💻 **CPU inference:** no GPU needed to run the app.
+- ☁️ **Cloud deployment:** publicly available on Render.
 
 ---
 
@@ -43,21 +43,23 @@ StyleForge AI uses an **Encoder → AdaIN → Decoder** architecture.
              |                             |
              v                             v
        +-------------+               +-------------+
-       | VGG Encoder |               | VGG Encoder |
+       | VGG Encoder |               | VGG Encoder |   (same frozen weights)
        +-------------+               +-------------+
              |                             |
              v                             v
-      Content Features               Style Features
+      Content Features c            Style Features s
              |                             |
              +-------------+---------------+
                            |
                            v
                     +-------------+
-                    |    AdaIN    |
+                    |    AdaIN    |   t = AdaIN(c, s)
                     +-------------+
                            |
                            v
-                  Transformed Features
+                 +--------------------+
+                 |    Alpha blend     |   α·t + (1 − α)·c
+                 +--------------------+
                            |
                            v
                     +-------------+
@@ -68,58 +70,38 @@ StyleForge AI uses an **Encoder → AdaIN → Decoder** architecture.
                     STYLIZED IMAGE
 ```
 
-### Architecture Components
+### Components
 
-**1. VGG Encoder**
+**1. VGG Encoder** — A pretrained VGG-19 (`vgg_normalised.pth`), truncated at `relu4_1` and frozen. It extracts features from both images. Input images are resized to 512×512.
 
-A pretrained VGG network extracts deep feature representations from the content and style images.
+**2. AdaIN** — Aligns the channel-wise mean and standard deviation of the content features with those of the style features. It has no learnable parameters.
 
-**2. Adaptive Instance Normalization (AdaIN)**
+**3. Alpha blend** — Interpolates between the stylized features and the original content features, controlling style strength.
 
-AdaIN aligns the channel-wise mean and standard deviation of content features with those of the style features.
+**4. Decoder** — A convolutional decoder (`decoder_final.pth`) that mirrors the encoder, using nearest-neighbor upsampling and reflection padding, and maps features back to an RGB image.
 
-**3. Decoder**
-
-A trained convolutional decoder reconstructs the transformed feature representations into stylized images.
-
-**4. Flask Web Application**
-
-Provides an interactive interface for uploading images, performing inference, and displaying generated outputs.
+**5. Flask web app** — Handles uploads, validation, inference and display of results.
 
 ---
 
 ## 🔬 How AdaIN Works
 
-Adaptive Instance Normalization transfers artistic style by aligning the statistical properties of content features with those of style features.
-
-### Mathematical Formula
-
 ```text
 AdaIN(c, s) = σ(s) × [(c − μ(c)) / σ(c)] + μ(s)
 ```
 
-Where:
+- **c:** content feature map
+- **s:** style feature map
+- **μ, σ:** channel-wise mean and standard deviation
 
-- **c:** Content feature representation
-- **s:** Style feature representation
-- **μ:** Channel-wise mean
-- **σ:** Channel-wise standard deviation
+### Inference steps
 
-### Working Process
-
-1. Upload a content image and a style image.
-2. Extract features using the pretrained VGG encoder.
-3. Calculate content and style feature statistics.
-4. Apply AdaIN to align content features with style statistics.
-5. Pass the transformed features through the trained decoder.
-6. Generate the final stylized image.
-
-### Why AdaIN?
-
-- Supports arbitrary artistic styles.
-- Does not require a separate model for every style.
-- Avoids iterative image optimization during inference.
-- Enables efficient feature-level transformations.
+1. The user uploads a content image and a style image and sets alpha.
+2. Both images are resized to 512×512 and converted to tensors.
+3. The frozen VGG encoder extracts `relu4_1` features from each image.
+4. AdaIN aligns the content statistics to the style statistics.
+5. The result is blended with the content features using alpha.
+6. The decoder generates the stylized image, which is saved as a PNG and shown in the browser.
 
 ---
 
@@ -127,17 +109,16 @@ Where:
 
 | Category | Technologies |
 |---|---|
-| Programming Language | Python |
-| Deep Learning | PyTorch |
-| Computer Vision | Torchvision, Pillow |
-| Feature Extractor | Pretrained VGG |
-| Style Transfer Algorithm | AdaIN |
-| Backend | Flask |
-| Frontend | HTML, CSS |
-| Training Environment | Kaggle GPU (Tesla T4) |
-| Development | VS Code |
-| Version Control | Git, GitHub |
+| Language | Python |
+| Deep Learning | PyTorch, Torchvision |
+| Image Processing | Pillow |
+| Feature Extractor | Pretrained VGG-19 (`vgg_normalised.pth`) |
+| Algorithm | AdaIN |
+| Backend | Flask, Flask-WTF / WTForms, Werkzeug |
+| Frontend | HTML, CSS, JavaScript, Bootstrap 5, Font Awesome, Google Fonts |
+| Serving | Gunicorn |
 | Deployment | Render |
+| Version Control | Git, Git LFS, GitHub |
 
 ---
 
@@ -146,212 +127,186 @@ Where:
 ```text
 AdaIN-Neural-Style-Transfer/
 │
-├── Demo_IO_Images/
+├── Demo_IO_Images/            # example inputs (i-p) and outputs (o-p) used by the web page
 │
 ├── NST_Code/
-│   ├── app.py
-│   ├── train.py
+│   ├── app.py                 # Flask app + inference
+│   ├── train.py               # decoder training script
 │   ├── utils/
-│   │   ├── models.py
-│   │   └── utils.py
-│   └── static/
+│   │   ├── models.py          # VGGEncoder and Decoder
+│   │   └── utils.py           # AdaIN, mean/std, dataset and transforms
+│   ├── templates/
+│   │   └── index.html         # web interface
+│   ├── experiment/
+│   │   └── final_exp/         # decoder_final.pth, options.txt, training samples
+│   ├── content_data/          # small sample content images
+│   ├── style_data/            # small sample style images
+│   ├── vgg_normalised.pth     # pretrained VGG weights (Git LFS)
+│   └── adain_algo.png
 │
+├── code.ipynb                 # VGG feature-map visualization notebook
+├── requirements.txt
+├── Procfile.txt
 ├── .gitattributes
 ├── .gitignore
-├── Procfile.txt
-├── code.ipynb
-├── requirements.txt
 └── README.md
 ```
 
-**Model Checkpoints:**
+`NST_Code/static/uploads/` is created automatically at runtime and is not tracked by Git.
 
-- `vgg_normalised.pth` — Pretrained VGG encoder weights
-- `decoder_final.pth` — Trained decoder weights
+**Model checkpoints (stored with Git LFS):**
 
-The model files must be placed at the paths expected by the application.
+- `NST_Code/vgg_normalised.pth` — pretrained VGG encoder weights
+- `NST_Code/experiment/final_exp/decoder_final.pth` — trained decoder weights
 
 ---
 
 ## ⚙️ Installation and Setup
 
-### Step 1: Clone the Repository
+> **Git LFS is required.** The `.pth` files are stored with Git LFS. Without it you will only get tiny pointer files and the app will fail to load the models.
+
+### Step 1: Install Git LFS and clone
 
 ```bash
+git lfs install
 git clone https://github.com/ritikasainii1234-cloud/AdaIN-Neural-Style-Transfer.git
-```
-
-### Step 2: Navigate to the Project
-
-```bash
 cd AdaIN-Neural-Style-Transfer
+git lfs pull
 ```
 
-### Step 3: Create a Virtual Environment
+### Step 2: Create and activate a virtual environment
+
+Python 3.10 or 3.11 is recommended (the pinned `torch==2.2.2` does not support newer versions).
 
 ```bash
 python -m venv .venv
 ```
 
-### Step 4: Activate the Environment
+**Windows:** `.venv\Scripts\Activate.ps1`  
+**Linux/macOS:** `source .venv/bin/activate`
 
-**Windows:**
-
-```powershell
-.venv\Scripts\Activate.ps1
-```
-
-**Linux/macOS:**
-
-```bash
-source .venv/bin/activate
-```
-
-### Step 5: Install Dependencies
+### Step 3: Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### Step 6: Run the Application
-
-Navigate to the directory containing `app.py`:
+### Step 4: Run the application
 
 ```bash
 cd NST_Code
 python app.py
 ```
 
-Make sure the required model checkpoints are accessible before running the application.
-
-Open the local address displayed in the terminal.
+Open **http://127.0.0.1:5000** in your browser.
 
 ---
 
 ## 🏋️ Model Training
 
-The decoder was trained using **PyTorch** with GPU acceleration on **Kaggle**.
+Only the **decoder** is trained. The VGG encoder stays frozen and AdaIN has no parameters.
 
-### Training Configuration
+### Training pipeline (`NST_Code/train.py`)
 
-| Parameter | Configuration |
-|---|---|
-| Platform | Kaggle |
-| GPU | NVIDIA Tesla T4 |
-| Framework | PyTorch |
-| Encoder | Pretrained VGG |
-| Style Transfer | Adaptive Instance Normalization |
-| Decoder | Trainable Convolutional Decoder |
-| Optimization | Backpropagation |
-| Output | Trained Decoder Checkpoint |
+1. Load content and style images from two folders (resize to 512, random crop to 256).
+2. Encode both batches with the frozen VGG encoder.
+3. Apply AdaIN on the `relu4_1` features to get the target features `t`.
+4. Decode `t` into a generated image `g`.
+5. Re-encode `g` with the same frozen VGG encoder.
+6. Compute the content and style losses.
+7. Update the decoder with Adam (only decoder weights change).
 
-### Training Pipeline
-
-1. Load content and style image datasets.
-2. Apply image preprocessing.
-3. Extract features using the pretrained VGG encoder.
-4. Apply Adaptive Instance Normalization.
-5. Reconstruct images using the decoder.
-6. Calculate content and style losses.
-7. Optimize decoder parameters through backpropagation.
-8. Save the trained decoder weights.
-
-### Training Objective
+### Training objective
 
 ```text
 Total Loss = Content Loss + λ × Style Loss
 ```
 
-- **Content Loss:** Encourages preservation of content information.
-- **Style Loss:** Encourages matching of artistic feature statistics.
-- **λ:** Controls the contribution of style loss.
+- **Content loss:** MSE between the encoded generated image (`relu4_1`) and the AdaIN target `t`.
+- **Style loss:** MSE between the channel-wise mean and standard deviation of the generated and style features, summed over four VGG layers (`relu1_1` to `relu4_1`).
+- **λ:** style weight.
+
+### Settings of the final run (`experiment/final_exp/options.txt`)
+
+| Parameter | Value |
+|---|---|
+| Content images | COCO 2017 image folder |
+| Style images | Separate style image folder |
+| Epochs | 200 |
+| Batch size | 16 |
+| Optimizer | Adam, learning rate 1e-4, decay 5e-5 |
+| Content weight | 1.0 |
+| Style weight (λ) | 10 |
+| Image size | resize 512, random crop 256 |
+| Checkpoint / sample interval | every 20 epochs |
+
+Intermediate outputs of this run are saved as `sample_iter_20.png` to `sample_iter_200.png` in the same folder.
+
+### Reproducing the run
+
+The defaults in `train.py` are for a short test run (1 epoch, batch size 4, style weight 5), so pass the final settings explicitly:
+
+```bash
+cd NST_Code
+python train.py \
+  --content_dir /path/to/coco_images \
+  --style_dir /path/to/style_images \
+  --vgg vgg_normalised.pth \
+  --experiment final_exp \
+  --batch_size 16 --epochs 200 \
+  --lr 1e-4 --lr_decay 5e-5 \
+  --content_weight 1.0 --style_weight 10 \
+  --save_interval 20
+```
+
+A CUDA GPU is used automatically if available. Checkpoints are written as `experiment/<name>/decoder_<epoch>.pth`.
 
 ---
 
-## 🖼️ Results and Output
+## 🖼️ Results
 
-StyleForge AI accepts two images and generates one stylized output.
-
-| Input/Output | Description |
-|---|---|
-| Content Image | Original image whose structure is preserved |
-| Style Image | Reference image providing artistic characteristics |
-| Generated Image | Final stylized output |
-
-### Image Generation Workflow
-
-```text
-Content Image + Style Image
-            |
-            v
-     VGG Feature Extraction
-            |
-            v
-            AdaIN
-            |
-            v
-      Trained Decoder
-            |
-            v
-      Stylized Output
-```
-
-### Output Examples
-
-The application supports artistic transformations using different combinations of content and style images.
-
-Actual output screenshots can be added to this section to demonstrate the results.
+| Content | Style | Result |
+|---|---|---|
+| ![content](Demo_IO_Images/i-p/i_p_image.jpg) | ![style 1](Demo_IO_Images/i-p/style%201.png) | ![output 1](Demo_IO_Images/o-p/o_p_style%201.jpg) |
+| ![content](Demo_IO_Images/i-p/i_p_image.jpg) | ![style 2](Demo_IO_Images/i-p/style%202.jpg) | ![output 2](Demo_IO_Images/o-p/o_p_style%202.jpg) |
 
 ---
 
 ## ☁️ Deployment
 
-StyleForge AI is deployed using **Render**.
+StyleForge AI is deployed on **Render** as a Flask web service served with Gunicorn.
 
 ### 🌐 Live Application
 
 ### [🎨 Launch StyleForge AI](https://adain-neural-style-transfer-7dxl.onrender.com/)
 
-**Deployment Details:**
-
-- **Platform:** Render
-- **Backend:** Flask
-- **Deep Learning:** PyTorch
-- **Architecture:** VGG + AdaIN + Decoder
-
-> **Note:** The application uses Render's free tier. Initial loading may take additional time when the service restarts after inactivity.
+> **Note:** The app runs on Render's free tier with CPU-only inference. The first load after inactivity, and each stylization, can take extra time.
 
 ---
 
-## 🎯 Applications
+## ⚠️ Current Limitations
 
-- 🎨 Digital art generation
-- 🖼️ Creative image editing
-- 📸 Artistic photography
-- 💻 AI-assisted content creation
-- 🧠 Computer vision research
-- 🎭 Visual design and artistic experimentation
+- Both images are resized to a fixed **512×512**, so the aspect ratio is not preserved.
+- Inference runs on **CPU** only, so it is slow on the free hosting tier.
+- Style quality depends on the decoder training data and the style image.
 
 ---
 
 ## 🚀 Future Enhancements
 
-- Improve stylization quality with larger datasets.
-- Optimize model inference speed.
-- Support higher-resolution images.
-- Introduce adjustable style-strength controls.
-- Add more artistic style examples.
+- Preserve aspect ratio and support higher-resolution output.
+- GPU inference for faster stylization.
+- Train on larger and more varied style datasets.
+- Color preservation option.
+- Blend multiple styles.
 - Improve mobile responsiveness.
-- Explore lightweight model architectures.
 
 ---
 
 ## 📚 Research Reference
 
 **Huang, X., & Belongie, S. (2017).**
-
 *Arbitrary Style Transfer in Real-time with Adaptive Instance Normalization.*
-
 Proceedings of the IEEE International Conference on Computer Vision (ICCV).
 
 ---
